@@ -33,6 +33,9 @@ const eventList = document.querySelector<HTMLElement>(
 )!;
 const cardTemplate =
   document.querySelector<HTMLTemplateElement>('.card-template')!;
+const organizerTemplate = document.querySelector<HTMLTemplateElement>(
+  '.organizer-template',
+)!;
 const cityInput = document.querySelector<HTMLInputElement>('[name="city"]')!;
 const organizerFilter = document.querySelector<HTMLSelectElement>(
   '[name="organizer-filter"]',
@@ -65,7 +68,7 @@ let events = loadEvents();
 let saving = false;
 
 async function updateEvents(
-  change: () => Event[],
+  nextEvents: Event[],
   message: string,
 ): Promise<boolean> {
   if (saving) {
@@ -80,7 +83,6 @@ async function updateEvents(
       setTimeout(resolve, 180);
     });
 
-    const nextEvents = change();
     localStorage.setItem(storageKey, JSON.stringify(nextEvents));
     events = nextEvents;
     render();
@@ -97,7 +99,8 @@ async function updateEvents(
 function updateOrganizers(
   event: Event,
   change: (copy: Event) => void,
-): Event[] {
+  message: string,
+): void {
   const copy = new Event(
     event.id,
     event.title,
@@ -105,7 +108,8 @@ function updateOrganizers(
     event.location,
   );
   change(copy);
-  return events.map((item) => (item.id === event.id ? copy : item));
+  const nextEvents = events.map((item) => (item.id === event.id ? copy : item));
+  void updateEvents(nextEvents, message);
 }
 
 function renderCard(event: Event, titleLevel: 'h3' | 'h4'): HTMLElement {
@@ -122,23 +126,18 @@ function renderCard(event: Event, titleLevel: 'h3' | 'h4'): HTMLElement {
 
   const names = card.querySelector('.organizers')!;
   for (const name of event.organizers) {
-    const item = document.createElement('li');
-    const label = document.createElement('span');
-    label.textContent = name;
-
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'danger';
-    remove.textContent = 'Удалить организатора';
+    const item = organizerTemplate.content.cloneNode(true) as DocumentFragment;
+    item.querySelector('span')!.textContent = name;
+    const remove = item.querySelector('button')!;
     remove.setAttribute('aria-label', `Удалить организатора: ${name}`);
     remove.addEventListener('click', () => {
-      void updateEvents(
-        () => updateOrganizers(event, (copy) => copy.removeOrganizer(name)),
+      updateOrganizers(
+        event,
+        (copy) => copy.removeOrganizer(name),
         'Организатор удалён.',
       );
     });
 
-    item.append(label, remove);
     names.append(item);
   }
 
@@ -155,8 +154,9 @@ function renderCard(event: Event, titleLevel: 'h3' | 'h4'): HTMLElement {
       return;
     }
 
-    void updateEvents(
-      () => updateOrganizers(event, (copy) => copy.addOrganizer(name)),
+    updateOrganizers(
+      event,
+      (copy) => copy.addOrganizer(name),
       'Организатор добавлен.',
     );
   });
@@ -165,7 +165,7 @@ function renderCard(event: Event, titleLevel: 'h3' | 'h4'): HTMLElement {
     .querySelector('[data-testid="delete-entity"]')!
     .addEventListener('click', () => {
       void updateEvents(
-        () => events.filter((item) => item.id !== event.id),
+        events.filter((item) => item.id !== event.id),
         'Событие удалено.',
       );
     });
@@ -175,16 +175,12 @@ function renderCard(event: Event, titleLevel: 'h3' | 'h4'): HTMLElement {
 
 function render() {
   const selectedOrganizer = organizerFilter.value;
-  const organizerOptions = getUniqueOrganizers(events).map(
-    (name) => new Option(name, name),
-  );
+  const organizers = getUniqueOrganizers(events);
   organizerFilter.replaceChildren(
     new Option('Все организаторы', ''),
-    ...organizerOptions,
+    ...organizers.map((name) => new Option(name, name)),
   );
-  organizerFilter.value = organizerOptions.some(
-    (option) => option.value === selectedOrganizer,
-  )
+  organizerFilter.value = organizers.includes(selectedOrganizer)
     ? selectedOrganizer
     : '';
 
@@ -205,17 +201,16 @@ function render() {
     return;
   }
 
-  const groups =
-    grouping.value === 'location'
-      ? groupEventsByLocation(visibleEvents)
-      : grouping.value === 'count'
-        ? groupEventsByOrganizerCount(visibleEvents)
-        : null;
-
-  if (!groups) {
+  const groupBy = grouping.value;
+  if (groupBy !== 'location' && groupBy !== 'count') {
     eventList.append(...visibleEvents.map((event) => renderCard(event, 'h3')));
     return;
   }
+
+  const groups =
+    groupBy === 'location'
+      ? groupEventsByLocation(visibleEvents)
+      : groupEventsByOrganizerCount(visibleEvents);
 
   for (const [key, members] of groups) {
     const group = document.createElement('section');
@@ -243,7 +238,7 @@ eventForm.addEventListener('submit', async (submission) => {
   }
 
   const added = await updateEvents(
-    () => [...events, new Event(id, title, [], location)],
+    [...events, new Event(id, title, [], location)],
     'Событие добавлено.',
   );
   if (added) {

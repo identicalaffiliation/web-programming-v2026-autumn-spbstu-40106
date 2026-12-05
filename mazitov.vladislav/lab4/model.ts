@@ -37,12 +37,9 @@ function groupEvents<Key>(
 
   for (const event of events) {
     const key = getKey(event);
-    const group = groups.get(key);
-    if (group) {
-      group.push(event);
-    } else {
-      groups.set(key, [event]);
-    }
+    const group = groups.get(key) ?? [];
+    group.push(event);
+    groups.set(key, group);
   }
 
   return groups;
