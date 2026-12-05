@@ -119,11 +119,6 @@ button:hover {
   color: #365a53;
 }
 
-.status:empty,
-.organizers:empty {
-  display: none;
-}
-
 .event-list section .card + .card {
   margin-top: 0.85rem;
 }
@@ -147,6 +142,11 @@ button:hover {
   margin: 0 0 0.75rem;
   padding: 0;
   list-style: none;
+}
+
+.status:empty,
+.organizers:empty {
+  display: none;
 }
 
 .organizers li,

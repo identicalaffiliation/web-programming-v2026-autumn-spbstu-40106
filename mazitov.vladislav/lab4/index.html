@@ -23,11 +23,16 @@
             </label>
             <label>
               Название
-              <input name="title" required />
+              <input name="title" type="text" required />
             </label>
             <label>
               Место проведения
-              <input name="location" placeholder="Город, площадка" required />
+              <input
+                name="location"
+                type="text"
+                placeholder="Город, площадка"
+                required
+              />
             </label>
             <button type="submit">Добавить событие</button>
           </form>
@@ -63,14 +68,14 @@
     <template class="card-template">
       <article class="card" data-testid="entity-card">
         <p class="event-id"></p>
-        <h4 class="event-title"></h4>
+        <h4 class="event-title">Название события</h4>
         <p class="location"></p>
         <p class="organizer-count"></p>
         <ul class="organizers"></ul>
         <form class="organizer-form">
           <label>
             Имя организатора
-            <input name="organizer" required />
+            <input name="organizer" type="text" required />
           </label>
           <button type="submit">Добавить организатора</button>
         </form>

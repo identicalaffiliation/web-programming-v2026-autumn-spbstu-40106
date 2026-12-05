@@ -1,13 +1,19 @@
 export class Event {
-  public organizers: string[];
+  id: number;
+  title: string;
+  organizers: string[];
+  location: string;
 
   constructor(
-    public id: number,
-    public title: string,
+    id: number,
+    title: string,
     organizers: readonly string[],
-    public location: string,
+    location: string,
   ) {
+    this.id = id;
+    this.title = title;
     this.organizers = [...organizers];
+    this.location = location;
   }
 
   addOrganizer(name: string): void {
